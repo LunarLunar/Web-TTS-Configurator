@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8" />
+  <title>TTS 全參數控制面板（單檔 Demo）</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "Helvetica Neue", Arial; color:#111; }
+    body { max-width:1100px; margin:18px auto; padding:18px; }
+    h1 { margin:0 0 8px 0; font-size:20px; }
+    .grid { display:grid; grid-template-columns: 340px 1fr; gap:18px; align-items:start; }
+    .card { border:1px solid #e2e8f0; padding:12px; border-radius:8px; background:#fff; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    label { display:block; font-size:13px; margin-bottom:6px; color:#333; }
+    .row { margin-bottom:10px; }
+    input[type="text"], input[type="url"], input[type="number"], select, textarea {
+      width:100%; padding:8px; border:1px solid #d0d7de; border-radius:6px; font-size:14px;
+    }
+    textarea { min-height:90px; resize:vertical; }
+    .controls { display:flex; gap:8px; align-items:center; margin-top:8px; }
+    button { padding:8px 12px; border-radius:8px; border: none; background:#2563eb; color:#fff; cursor:pointer; font-size:14px; }
+    button.ghost { background:transparent; color:#333; border:1px solid #cbd5e1; }
+    .small { font-size:12px; color:#666; }
+    .sliderRow { display:flex; gap:8px; align-items:center; }
+    input[type="range"] { width:100%; }
+    #log { height:320px; overflow:auto; padding:8px; background:#fbfcfe; border-radius:6px; border:1px solid #eef2ff; font-size:14px; }
+    .status { font-size:13px; color:#444; margin-bottom:6px; }
+    .warn { color:#b45309; }
+    .ok { color:#065f46; }
+    footer { margin-top:16px; font-size:12px; color:#666; }
+    .col { display:flex; flex-direction:column; gap:8px; }
+    #exportCode { margin-top: 8px; min-height: 150px; width: 100%; font-family: monospace; font-size: 12px; background: #f8f9fa; color: #343a40; white-space: pre; resize: vertical; }
+    #exportBtn {
+      background-color: #16a34a; /* Green */
+      width: 100%;
+      font-weight: bold;
+      padding: 10px;
+      font-size: 15px;
+    }
+    #exportBtn:hover {
+      background-color: #15803d;
+    }
+  </style>
+</head>
+<body>
+  <h1>TTS 全參數控制面板（含 Google TTS / 瀏覽器 fallback）</h1>
+  <div class="grid">
+    <!-- 左側：控制卡 -->
+    <div class="card">
+      <div class="col">
+        <div class="row">
+          <label><input id="preferGoogle" type="checkbox"> 優先使用後端 Google TTS（若關閉，僅用瀏覽器 TTS）</label>
+          <div class="small">後端請求格式：POST JSON { text, lang, voiceName, rate, pitch, useSSML, ssmlPitch, ssmlRate }，回傳 { disabled, message?, audioContent? }</div>
+        </div>
+
+        <div class="row">
+          <label>後端 TTS Endpoint（例：https://yourdomain.com/tts）</label>
+          <input id="ttsEndpoint" type="url" placeholder="/tts 或 https://..." />
+        </div>
+
+        <div class="row">
+          <label title="這是您希望文字被朗讀的目標語言（例如 zh-TW, en-US）。它會影響發音和口音。這是主要的語言設定。">語言 (lang)</label>
+          <select id="lang">
+            <option value="zh-TW">中文 (台灣)</option>
+            <option value="zh-CN">中文 (中國大陸)</option>
+            <option value="en-US">English (美國)</option>
+            <option value="en-GB">English (英國)</option>
+            <option value="ja-JP">日本語 (日本)</option>
+            <option value="ko-KR">한국어 (韓國)</option>
+            <option value="fr-FR">Français (法國)</option>
+            <option value="de-DE">Deutsch (德國)</option>
+            <option value="es-ES">Español (西班牙)</option>
+            <option value="it-IT">Italiano (義大利)</option>
+            <option value="pt-PT">Português (葡萄牙)</option>
+            <option value="ru-RU">Русский (俄羅斯)</option>
+            <option value="ar-SA">العربية (沙烏地阿拉伯)</option>
+            <option value="hi-IN">हिन्दी (印度)</option>
+            <option value="th-TH">ไทย (泰國)</option>
+            <option value="vi-VN">Tiếng Việt (越南)</option>
+            <option value="id-ID">Bahasa Indonesia (印尼)</option>
+            <option value="ms-MY">Bahasa Melayu (馬來西亞)</option>
+            <option value="fil-PH">Filipino (菲律賓)</option>
+            <option value="nl-NL">Nederlands (荷蘭)</option>
+            <option value="sv-SE">Svenska (瑞典)</option>
+            <option value="da-DK">Dansk (丹麥)</option>
+            <option value="fi-FI">Suomi (芬蘭)</option>
+            <option value="no-NO">Norsk (挪威)</option>
+            <option value="pl-PL">Polski (波蘭)</option>
+            <option value="cs-CZ">Čeština (捷克)</option>
+            <option value="hu-HU">Magyar (匈牙利)</option>
+            <option value="tr-TR">Türkçe (土耳其)</option>
+            <option value="el-GR">Ελληνικά (希臘)</option>
+            <option value="he-IL">עברית (以色列)</option>
+          </select>
+          <div class="small">選擇語音語言</div>
+        </div>
+
+        <div class="row">
+          <label title="這是您瀏覽器內建的具體發音人清單。選擇一個特定的聲音可以改變口音、性別或風格，它會覆蓋上面設定的通用語言。此清單需點擊『載入聲音清單』來獲取。">瀏覽器可用聲音（voices）</label>
+          <select id="browserVoices"></select>
+          <div class="small">此為瀏覽器內建 voices（先按「載入聲音清單」取得）</div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button id="loadVoicesBtn" class="ghost">載入聲音清單</button>
+            <button id="showVoicesBtn" class="ghost">列出 console voices</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>Google / Server voiceName（若使用後端可填）</label>
+          <input id="googleVoiceName" type="text" placeholder="例如 cmn-TW-Wavenet-A" />
+          <div class="small">後端會將此名稱送給 Google TTS 作聲線選擇</div>
+        </div>
+
+        <div class="row">
+          <label>語音參數</label>
+          <div class="sliderRow"><div style="width:70px">rate</div><input id="rate" type="range" min="0.5" max="2.0" step="0.05" value="1.0"><div id="rateVal" class="small">1.00</div></div>
+          <div class="sliderRow"><div style="width:70px">pitch</div><input id="pitch" type="range" min="0.0" max="2.0" step="0.05" value="1.0"><div id="pitchVal" class="small">1.00</div></div>
+          <div class="sliderRow"><div style="width:70px">volume</div><input id="volume" type="range" min="0.0" max="1.0" step="0.05" value="1.0"><div id="volumeVal" class="small">1.00</div></div>
+        </div>
+
+        <div class="row">
+          <label><input id="useSSML" type="checkbox"> 使用 SSML（傳給後端，用於更細緻 pitch/rate 控制）</label>
+          <div class="small">SSML 範例 prosody pitch 可填 +2st / -10% / high / low 等</div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <input id="ssmlPitch" type="text" placeholder="ssmlPitch（例如 +2st 或 +10%）" />
+            <input id="ssmlRate" type="text" placeholder="ssmlRate（例如 1.05 或 110%）" />
+          </div>
+        </div>
+
+        <div class="row">
+          <label>語音開關 / 測試</label>
+          <div style="display:flex;gap:8px;">
+            <button id="saveBtn">儲存設定</button>
+            <button id="resetBtn" class="ghost">重設為預設</button>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button id="testSpeakBtn" class="">測試發音（當前設定）</button>
+            <button id="testBackendBtn" class="ghost">測試後端 (POST)</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>行為選項</label>
+          <label><input id="stopOnInput" type="checkbox" checked> 使用者開始輸入時自動中斷語音</label>
+          <label><input id="autoStopOnSend" type="checkbox" checked> 送出新訊息時中斷舊語音（預設 true）</label>
+        </div>
+
+        <div class="row">
+          <div class="status" id="serverStatus">後端狀態：<span class="small">未測試</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：聊天室 / 測試 / log -->
+    <div class="card">
+      <div class="col">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label style="margin:0;"><strong>輸入（可直接貼 AI 回覆或測試文字）</strong></label>
+          <div style="margin-left:auto;">
+            <label class="small"><input id="voiceToggle" type="checkbox" checked> 啟用語音</label>
+          </div>
+        </div>
+
+        <textarea id="textInput" placeholder="貼上 AI 的文字或輸入要發音的測試文字..."></textarea>
+
+        <div style="display:flex;gap:8px;">
+          <button id="speakBtn">Speak</button>
+          <button id="randomTextBtn" class="ghost">隨機文字</button>
+          <button id="sendToAI" class="ghost">Send to AI（模擬）</button>
+          <button id="stopPlay" class="ghost">Stop</button>
+          <div style="margin-left:auto;" class="small">設定會自動儲存至 localStorage</div>
+        </div>
+
+        <h3 style="margin-top:12px;margin-bottom:6px;">活動記錄 / 訊息</h3>
+        <div id="log"></div>
+
+        <div style="margin-top:12px; display:flex; flex-direction:column; gap:4px;">
+          <button id="exportBtn">產生並匯出程式碼</button>
+          <textarea id="exportCode" readonly placeholder="點擊按鈕後，可直接複製的 JS 程式碼將會顯示在此..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    說明：此 Demo 支援後端 Google TTS（需 /tts），亦可使用瀏覽器內建 speechSynthesis 做 fallback。若要一致高品質建議後端走 Google WaveNet（需金鑰與計費）。
+  </footer>
+
+<script>
+/* ============================
+   TTSPlugin (完整、含 SSML 支援)
+   ============================ */
+class TTSPlugin {
+  constructor(opts = {}) {
+    this.ttsEndpoint = opts.ttsEndpoint || "/tts";
+    this.preferGoogle = typeof opts.preferGoogle === "boolean" ? opts.preferGoogle : false;
+    this.lang = opts.lang || "zh-TW";
+    this.voiceName = opts.voiceName || "";
+    this.rate = typeof opts.rate === "number" ? opts.rate : 1;
+    this.pitch = typeof opts.pitch === "number" ? opts.pitch : 1;
+    this.volume = typeof opts.volume === "number" ? opts.volume : 1;
+    this.useSSML = !!opts.useSSML;
+
+    this.dailyLimitHandler = typeof opts.dailyLimitHandler === "function" ? opts.dailyLimitHandler : null;
+    this.onStart = typeof opts.onStart === "function" ? opts.onStart : ()=>{};
+    this.onEnd = typeof opts.onEnd === "function" ? opts.onEnd : ()=>{};
+    this.onError = typeof opts.onError === "function" ? opts.onError : ()=>{};
+
+    this._audio = null;
+    this._speechUtter = null;
+    this._speaking = false;
+    this._googleDisabled = false;
+  }
+
+  setParams(params = {}) {
+    if (typeof params.preferGoogle !== "undefined") this.preferGoogle = params.preferGoogle;
+    if (params.ttsEndpoint) this.ttsEndpoint = params.ttsEndpoint;
+    if (params.lang) this.lang = params.lang;
+    if (params.voiceName) this.voiceName = params.voiceName;
+    if (typeof params.rate !== "undefined") this.rate = params.rate;
+    if (typeof params.pitch !== "undefined") this.pitch = params.pitch;
+    if (typeof params.volume !== "undefined") this.volume = params.volume;
+    if (typeof params.useSSML !== "undefined") this.useSSML = params.useSSML;
+  }
+
+  stop() {
+    if (this._audio) {
+      try { this._audio.pause(); this._audio.currentTime = 0; } catch(e){}
+      this._audio = null;
+    }
+    if (window.speechSynthesis && this._speechUtter) {
+      try { window.speechSynthesis.cancel(); } catch(e){}
+      this._speechUtter = null;
+    }
+    if (this._speaking) {
+      this._speaking = false;
+      try { this.onEnd(); } catch(e){}
+    }
+  }
+
+  async speak(text, options = {}) {
+    if (!text || typeof text !== "string") return;
+    // stop current
+    this.stop();
+
+    const forceBrowserFallback = Boolean(options.forceBrowserFallback);
+    const tryGoogle = this.preferGoogle && !this._googleDisabled && !forceBrowserFallback;
+
+    const payload = {
+      text,
+      lang: options.lang || this.lang,
+      voiceName: options.voiceName || this.voiceName,
+      rate: typeof options.rate !== "undefined" ? options.rate : this.rate,
+      pitch: typeof options.pitch !== "undefined" ? options.pitch : this.pitch,
+      useSSML: typeof options.useSSML !== "undefined" ? options.useSSML : this.useSSML,
+      ssmlPitch: options.ssmlPitch || null,
+      ssmlRate: options.ssmlRate || null,
+    };
+
+    if (tryGoogle) {
+      try {
+        this._speaking = true;
+        try { this.onStart(); } catch(e){}
+
+        const resp = await fetch(this.ttsEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          const textErr = await resp.text().catch(()=>"");
+          throw new Error("TTS server error: " + (textErr || resp.status));
+        }
+        const data = await resp.json();
+
+        if (data && data.disabled) {
+          this._googleDisabled = true;
+          if (this.dailyLimitHandler) try { this.dailyLimitHandler(data.message || "TTS disabled by server"); } catch(e){}
+          // fallback
+          return this._speakWithBrowser(text);
+        }
+
+        if (!data || !data.audioContent) throw new Error("No audioContent from server");
+
+        const src = "data:audio/mp3;base64," + data.audioContent;
+        const audio = new Audio(src);
+        audio.volume = this.volume;
+        audio.onended = ()=> { this._audio = null; this._speaking = false; try { this.onEnd(); } catch(e){} };
+        audio.onerror = (e) => { this._audio = null; this._speaking = false; try { this.onError(e); } catch(err){}; this._speakWithBrowser(text).catch(()=>{}); };
+        this._audio = audio;
+        await audio.play();
+        return;
+      } catch (err) {
+        this._speaking = false;
+        try { this.onError(err); } catch(e){}
+        // fallback
+        return this._speakWithBrowser(text);
+      }
+    } else {
+      return this._speakWithBrowser(text);
+    }
+  }
+
+  _speakWithBrowser(text) {
+    return new Promise((resolve, reject) => {
+      if (!window.speechSynthesis) {
+        const err = new Error("speechSynthesis not supported");
+        try { this.onError(err); } catch(e){}
+        return reject(err);
+      }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = this.lang;
+      utter.rate = this.rate;
+      utter.pitch = this.pitch;
+      utter.volume = this.volume;
+
+      utter.onstart = () => { this._speechUtter = utter; this._speaking = true; try { this.onStart(); } catch(e){} };
+      utter.onend = () => { this._speechUtter = null; this._speaking = false; try { this.onEnd(); } catch(e){}; resolve(); };
+      utter.onerror = (e) => { this._speechUtter = null; this._speaking = false; try { this.onError(e); } catch(err){}; reject(e); };
+
+      // try to match specific voice if available
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length) {
+        const match = voices.find(v => (this.voiceName && v.name === this.voiceName) || v.lang === this.lang);
+        if (match) utter.voice = match;
+      }
+
+      try {
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        this._speechUtter = null;
+        this._speaking = false;
+        try { this.onError(e); } catch(err){}
+        reject(e);
+      }
+    });
+  }
+}
+
+/* ============================
+   UI wiring / localStorage
+   ============================ */
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+const tts = new TTSPlugin({
+  preferGoogle: false,
+  ttsEndpoint: '/tts',
+  lang: 'zh-TW',
+  rate: 1, pitch: 1, volume: 1, useSSML: false,
+  onStart: ()=> appendLog('▶ 語音開始'),
+  onEnd: ()=> appendLog('⏹ 語音結束'),
+  onError: (e)=> appendLog('⚠️ 語音錯誤：' + (e && e.message ? e.message : JSON.stringify(e)))
+});
+
+function appendLog(msg) {
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// load/save settings
+const SETTINGS_KEY = 'tts_full_settings';
+function loadSettings() {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  const s = raw ? JSON.parse(raw) : null;
+  if (s) {
+    $('preferGoogle').checked = !!s.preferGoogle;
+    $('ttsEndpoint').value = s.ttsEndpoint || '';
+    $('lang').value = s.lang || 'zh-TW';
+    $('googleVoiceName').value = s.googleVoiceName || '';
+    $('rate').value = (typeof s.rate !== 'undefined') ? s.rate : '1.0';
+    $('pitch').value = (typeof s.pitch !== 'undefined') ? s.pitch : '1.0';
+    $('volume').value = (typeof s.volume !== 'undefined') ? s.volume : '1.0';
+    $('useSSML').checked = !!s.useSSML;
+    $('ssmlPitch').value = s.ssmlPitch || '';
+    $('ssmlRate').value = s.ssmlRate || '';
+    $('voiceToggle').checked = !!s.voiceToggle;
+    $('stopOnInput').checked = !!s.stopOnInput;
+    $('autoStopOnSend').checked = !!s.autoStopOnSend;
+    updateSliders();
+    applyToPlugin();
+  } else {
+    updateSliders();
+    applyToPlugin();
+  }
+}
+function saveSettings() {
+  const s = {
+    preferGoogle: $('preferGoogle').checked,
+    ttsEndpoint: $('ttsEndpoint').value.trim(),
+    lang: $('lang').value.trim(),
+    googleVoiceName: $('googleVoiceName').value.trim(),
+    rate: Number($('rate').value),
+    pitch: Number($('pitch').value),
+    volume: Number($('volume').value),
+    useSSML: $('useSSML').checked,
+    ssmlPitch: $('ssmlPitch').value.trim(),
+    ssmlRate: $('ssmlRate').value.trim(),
+    voiceToggle: $('voiceToggle').checked,
+    stopOnInput: $('stopOnInput').checked,
+    autoStopOnSend: $('autoStopOnSend').checked
+  };
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  appendLog('設定已儲存');
+  applyToPlugin();
+}
+function resetSettings() {
+  localStorage.removeItem(SETTINGS_KEY);
+  $('ttsEndpoint').value = '';
+  $('lang').value = 'zh-TW';
+  $('googleVoiceName').value = '';
+  $('rate').value = 1;
+  $('pitch').value = 1;
+  $('volume').value = 1;
+  $('useSSML').checked = false;
+  $('ssmlPitch').value = '';
+  $('ssmlRate').value = '';
+  $('voiceToggle').checked = true;
+  $('preferGoogle').checked = false;
+  updateSliders();
+  applyToPlugin();
+  appendLog('設定已重設到預設值');
+}
+
+function updateSliders() {
+  $('rateVal').textContent = Number($('rate').value).toFixed(2);
+  $('pitchVal').textContent = Number($('pitch').value).toFixed(2);
+  $('volumeVal').textContent = Number($('volume').value).toFixed(2);
+}
+
+function applyToPlugin() {
+  tts.setParams({
+    preferGoogle: $('preferGoogle').checked,
+    ttsEndpoint: $('ttsEndpoint').value.trim() || '/tts',
+    lang: $('lang').value.trim() || 'zh-TW',
+    voiceName: $('browserVoices').value || $('googleVoiceName').value.trim(),
+    rate: Number($('rate').value),
+    pitch: Number($('pitch').value),
+    volume: Number($('volume').value),
+    useSSML: $('useSSML').checked
+  });
+  $('serverStatus').innerHTML = '後端狀態：<span class="small">未測試</span>';
+}
+
+// voice loading
+function loadBrowserVoices() {
+  const sel = $('browserVoices');
+  sel.innerHTML = '';
+  const voices = speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) {
+    appendLog('警告：尚未取得 browser voices（某些瀏覽器需觸發使用者互動）');
+    // try to trigger loading via setTimeout
+    window.speechSynthesis.onvoiceschanged = () => {
+      loadBrowserVoices();
+    };
+    return;
+  }
+  voices.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})${v.default ? ' [default]' : ''}`;
+    sel.appendChild(opt);
+  });
+  appendLog('已載入 ' + voices.length + ' 個瀏覽器 voices');
+}
+
+// test backend by POSTing a small sample (non-destructive)
+async function testBackend() {
+  const endpoint = $('ttsEndpoint').value.trim();
+  if (!endpoint) {
+    appendLog('請先填寫 ttsEndpoint');
+    return;
+  }
+  appendLog('測試後端：發送請求到 ' + endpoint);
+  try {
+    const payload = { text: '後端測試，請回傳 disabled 或 audioContent', lang: $('lang').value.trim(), voiceName: $('googleVoiceName').value.trim(), rate: Number($('rate').value), pitch: Number($('pitch').value), useSSML: $('useSSML').checked };
+    const r = await fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    if (!r.ok) {
+      appendLog('後端回應錯誤：' + r.status + ' ' + r.statusText);
+      $('serverStatus').innerHTML = '後端狀態：<span class="warn">錯誤 ' + r.status + '</span>';
+      return;
+    }
+    const data = await r.json();
+    appendLog('後端回傳： ' + JSON.stringify(data).slice(0,400));
+    $('serverStatus').innerHTML = '後端狀態：<span class="ok">可聯繫（回傳成功）</span>';
+    if (data && data.disabled) {
+      appendLog('後端表示 TTS 已停用（disabled），前端會改用瀏覽器 TTS 作 fallback');
+      tts._googleDisabled = true;
+    } else {
+      tts._googleDisabled = false;
+    }
+  } catch (err) {
+    appendLog('測試後端失敗：' + (err && err.message ? err.message : JSON.stringify(err)));
+    $('serverStatus').innerHTML = '後端狀態：<span class="warn">無法連線/錯誤</span>';
+  }
+}
+
+/* ---- UI events ---- */
+$('loadVoicesBtn').addEventListener('click', ()=> {
+  loadBrowserVoices();
+});
+$('showVoicesBtn').addEventListener('click', ()=> {
+  const voices = speechSynthesis.getVoices();
+  console.log('voices:', voices);
+  appendLog('已在 console 列出 browser voices（請開 DevTools 查看）');
+});
+
+$('rate').addEventListener('input', ()=> { updateSliders(); applyToPlugin(); saveSettings(); });
+$('pitch').addEventListener('input', ()=> { updateSliders(); applyToPlugin(); saveSettings(); });
+$('volume').addEventListener('input', ()=> { updateSliders(); applyToPlugin(); saveSettings(); });
+
+$('preferGoogle').addEventListener('change', ()=> { applyToPlugin(); saveSettings(); });
+$('ttsEndpoint').addEventListener('change', ()=> { applyToPlugin(); saveSettings(); });
+$('lang').addEventListener('change', ()=> { applyToPlugin(); saveSettings(); });
+$('googleVoiceName').addEventListener('change', ()=> { applyToPlugin(); saveSettings(); });
+$('useSSML').addEventListener('change', ()=> { applyToPlugin(); saveSettings(); });
+$('ssmlPitch').addEventListener('change', ()=> { saveSettings(); });
+$('ssmlRate').addEventListener('change', ()=> { saveSettings(); });
+
+$('saveBtn').addEventListener('click', ()=> saveSettings());
+$('resetBtn').addEventListener('click', ()=> resetSettings());
+$('testBackendBtn').addEventListener('click', ()=> testBackend());
+$('exportBtn').addEventListener('click', ()=> exportCode());
+
+function exportCode() {
+  const pluginCode = TTSPlugin.toString();
+
+  const settings = {
+    preferGoogle: $('preferGoogle').checked,
+    ttsEndpoint: $('ttsEndpoint').value.trim(),
+    lang: $('lang').value,
+    voiceName: $('googleVoiceName').value.trim(), // Note: browser voice is dynamic, so we mainly export the Google one
+    rate: Number($('rate').value),
+    pitch: Number($('pitch').value),
+    volume: Number($('volume').value),
+    useSSML: $('useSSML').checked,
+  };
+
+  // Create a clean string representation of the settings object
+  const settingsString = JSON.stringify(settings, null, 2);
+
+  const snippet = `/*
+  * TTS 功能程式碼片段
+  * 使用方法：
+  * 1. 將此整段程式碼複製並貼到您的 HTML 檔案的 <script> 標籤內。
+  * 2. 在您的網頁中，隨時可以呼叫 speak('您想說的話'); 來播放語音。
+  */
+
+// 核心 TTS 引擎
+${pluginCode}
+
+// --- 使用您的設定來初始化 TTS ---
+const tts = new TTSPlugin(${settingsString});
+
+/**
+ * 公開的播放函式
+ * @param {string} text - 您想轉換為語音的文字
+ */
+function speak(text) {
+  if (!text) {
+    console.warn("speak() 函式需要傳入文字。");
+    return;
+  }
+  // 您可以在此處加入更多選項，例如：
+  // tts.speak(text, { forceBrowserFallback: true });
+  tts.speak(text);
+}
+
+// --- 範例 ---
+// 您可以取消註解下面這行來在頁面載入時測試
+// speak("語音功能已準備就緒");
+`;
+
+  $('exportCode').value = snippet;
+  appendLog('程式碼已產生並顯示在下方文字區。');
+}
+
+$('testSpeakBtn').addEventListener('click', async ()=> {
+  const sample = '測試語音，這是一段示範文字。';
+  $('textInput').value = sample;
+  await doSpeak(sample);
+});
+
+const randomTexts = [
+    "今天天氣真好，不是嗎？",
+    "你今天看起來棒極了！",
+    "來點音樂怎麼樣？",
+    "我能為您做些什麼？",
+    "一個有趣的事實：蜜蜂會跳舞來溝通。",
+    "保持好奇心，世界充滿驚喜。",
+    "休息一下，喝杯水吧。",
+    "微笑是最好的化妝品。",
+    "你聽過關於太空電梯的笑話嗎？算了，太長了。",
+    "為什麼科學家不相信原子？因為它們構成了一切！",
+    "知識就是力量，但分享知識是更大的力量。",
+    "世上無難事，只怕有心人。",
+    "每一天都是新的開始，充滿無限可能。",
+    "最美的風景，總在最艱難的路上。",
+    "不要為過去哭泣，活在當下，展望未來。",
+    "生活就像一盒巧克力，你永遠不知道會拿到什麼。",
+    "成功不是最終，失敗不是致命：重要的是繼續的勇氣。",
+    "思考是人類最大的樂趣。",
+    "最好的報復是巨大的成功。",
+    "你不能選擇如何開始，但你可以選擇如何結束。",
+    "相信自己，你比你想像的更勇敢。",
+    "真正的智慧在於知道自己一無所知。",
+    "讀書是開啟心靈的鑰匙。",
+    "一寸光陰一寸金，寸金難買寸光陰。",
+    "偉大的事情都是由一點一滴累積而成的。",
+    "夢想不是你睡覺時的幻覺，而是讓你無法入睡的東西。",
+    "每一次跌倒都是為了更高飛翔。",
+    "今天，就是你改變人生的最佳時機。",
+    "活出你想要的自己，而不是別人期待的你。",
+    "心之所向，素履以往。",
+    "快樂不是因為你擁有很多，而是因為你計較的很少。",
+    "生命中最美好的事物，往往是意想不到的。",
+    "勇敢地去追求你所愛，因為人生苦短。",
+    "即使是最長的旅程，也始於腳下的一步。",
+    "生活給你檸檬，就把它變成檸檬水。",
+    "每一片烏雲都鑲有銀邊。",
+    "耐心和毅力終將克服一切困難。",
+    "你今天的努力，是為了明天的美好。",
+    "真正的自由，是擁有選擇的權力。"
+];
+
+$('speakBtn').addEventListener('click', async ()=> {
+  let text = $('textInput').value.trim();
+  if (!text) {
+    text = randomTexts[Math.floor(Math.random() * randomTexts.length)];
+    $('textInput').value = text;
+    appendLog('偵測到空白輸入，為您提供一句隨機文字。');
+  }
+  if ($('autoStopOnSend').checked) tts.stop();
+  await doSpeak(text);
+});
+
+$('randomTextBtn').addEventListener('click', ()=> {
+  const text = randomTexts[Math.floor(Math.random() * randomTexts.length)];
+  $('textInput').value = text;
+  appendLog('已隨機生成文字。');
+});
+
+$('sendToAI').addEventListener('click', async ()=> {
+  // 模擬 AI 回覆（開發時請把這改成你的 ChatGPT 呼叫）
+  const userText = $('textInput').value.trim() || '您好，我想測試 AI 回覆';
+  appendLog('你（送出）: ' + userText);
+  if ($('autoStopOnSend').checked) tts.stop();
+  // fake AI
+  await new Promise(r=>setTimeout(r, 300));
+  const aiText = 'AI 回覆：已收到「' + userText + '」。這是示範語音。';
+  appendLog('AI：' + aiText);
+  if ($('voiceToggle').checked) await doSpeak(aiText);
+});
+
+$('stopPlay').addEventListener('click', ()=> {
+  tts.stop();
+  appendLog('使用者已停止播放');
+});
+
+$('voiceToggle').addEventListener('change', ()=> { saveSettings(); });
+
+$('stopOnInput').addEventListener('change', ()=> saveSettings());
+$('autoStopOnSend').addEventListener('change', ()=> saveSettings());
+
+$('textInput').addEventListener('input', ()=> {
+  if ($('stopOnInput').checked && tts._speaking) {
+    tts.stop();
+    appendLog('偵測使用者互動 — 中斷語音');
+  }
+});
+
+// speak helper
+async function doSpeak(text) {
+  // update plugin with latest settings before speak
+  applyToPlugin();
+  const options = {
+    useSSML: $('useSSML').checked,
+    ssmlPitch: $('ssmlPitch').value.trim() || null,
+    ssmlRate: $('ssmlRate').value.trim() || null,
+    voiceName: $('googleVoiceName').value.trim() || $('browserVoices').value || ''
+  };
+  try {
+    if ($('voiceToggle').checked) {
+      await tts.speak(text, options);
+    } else {
+      appendLog('語音被使用者關閉 — 僅顯示文字');
+    }
+  } catch (err) {
+    appendLog('播放失敗：' + (err && err.message ? err.message : JSON.stringify(err)));
+  }
+}
+
+/* initialize */
+updateSliders();
+loadSettings();
+// attempt to populate voices (some browsers require user gesture)
+setTimeout(()=> {
+  if (!speechSynthesis.getVoices().length) {
+    // try to prompt voice load by calling getVoices after small speak
+    try { speechSynthesis.getVoices(); } catch(e){}
+  }
+  loadBrowserVoices();
+}, 500);
+
+/* keyboard: Ctrl+Enter triggers speak */
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'Enter') {
+    $('speakBtn').click();
+  }
+});
+
+appendLog('控制面板已就緒。');
+</script>
+</body>
+</html>
