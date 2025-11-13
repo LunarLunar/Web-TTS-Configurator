@@ -6,7 +6,7 @@
 
 ## Live Demo
 
-[點擊此處查看線上範例](https://your-live-demo-url-here.com)  
+[點擊此處查看線上範例](https://github.com/LunarLunar/Web-TTS-Configurator/index.html)  
 *(請將上方連結替換為您部署的實際網址)*
 
 ---
@@ -74,6 +74,8 @@
 ---
 
 <a name="english-instructions"></a>
+
+[LIVE DEMO](https://github.com/LunarLunar/Web-TTS-Configurator/index.html)  
 
 ## 📖 English Instructions
 
